@@ -1,0 +1,47 @@
+{
+    "$schema": "https://www.schemastore.org/package.json",
+    "private": true,
+    "type": "module",
+    "engines": {
+        "node": ">=20.19.0 || >=22.12.0"
+    },
+    "scripts": {
+        "build": "tsc && vite build",
+        "dev": "vite",
+        "dev:lan": "concurrently -k -n php,vite -c blue,cyan \"php artisan serve --host=0.0.0.0 --port=8088\" \"vite\"",
+        "serve:lan": "php artisan serve --host=0.0.0.0 --port=8088",
+        "demo:lan": "npm run build && php artisan serve --host=0.0.0.0 --port=8088"
+    },
+    "devDependencies": {
+        "@headlessui/react": "^2.0.0",
+        "@inertiajs/react": "^2.0.0",
+        "@tailwindcss/forms": "^0.5.11",
+        "@tailwindcss/vite": "^4.2.4",
+        "@types/node": "^22.12.0",
+        "@types/react": "^18.0.28",
+        "@types/react-dom": "^18.0.10",
+        "@vitejs/plugin-react": "^5.2.0",
+        "concurrently": "^9.0.1",
+        "laravel-vite-plugin": "^3.0.0",
+        "postcss": "^8.4.31",
+        "react": "^18.2.0",
+        "react-dom": "^18.2.0",
+        "tailwindcss": "^4.2.4",
+        "typescript": "^5.0.2",
+        "vite": "^8.0.0"
+    },
+    "dependencies": {
+        "@base-ui/react": "^1.4.1",
+        "@fontsource-variable/geist": "^5.2.8",
+        "@radix-ui/react-slot": "^1.2.4",
+        "axios": "^1.16.0",
+        "class-variance-authority": "^0.7.1",
+        "clsx": "^2.1.1",
+        "framer-motion": "^12.38.0",
+        "lucide-react": "^1.14.0",
+        "recharts": "^3.8.1",
+        "shadcn": "^4.6.0",
+        "tailwind-merge": "^3.5.0",
+        "tw-animate-css": "^1.4.0"
+    }
+}
