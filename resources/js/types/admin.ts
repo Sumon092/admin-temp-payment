@@ -45,12 +45,45 @@ export interface AdminSignupTrendPoint {
     v: number;
 }
 
+export interface AdminCreditPackage {
+    id: number;
+    planName: string;
+    planCredits: number;
+    credits: number;
+    expiresAt: string;
+    planType: string;
+}
+
+export interface AdminCreditSummary {
+    plan_credits: number;
+    remaining_credits: number;
+    credits_used: number;
+}
+
+export interface AdminRecentPurchase {
+    id: number;
+    planName: string;
+    amount: string;
+    status: string;
+    paidAt: string;
+}
+
+export interface AdminCreditTransaction {
+    id: number;
+    type: 'credit' | 'debit';
+    creditAmount: number;
+    entryType: string;
+    description: string;
+    createdAt: string;
+}
+
 export interface AdminUserDetailPageProps extends PageProps {
     user: AdminUserRow;
     subscriptionCount: number;
-    creditPackages: unknown[];
-    recentPurchases: unknown[];
-    creditTransactions: unknown[];
+    creditPackages: AdminCreditPackage[];
+    creditSummary: AdminCreditSummary | null;
+    recentPurchases: AdminRecentPurchase[];
+    creditTransactions: AdminCreditTransaction[];
 }
 
 export interface AdminUsersPageProps extends PageProps {

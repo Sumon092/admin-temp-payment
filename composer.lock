@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2d6dfa61cb710927e3cfed0a19c37fa5",
+    "content-hash": "f7559dab080a98141b69391e4db8e036",
     "packages": [
         {
             "name": "brick/math",
@@ -3883,7 +3883,7 @@
             "dist": {
                 "type": "path",
                 "url": "../stripe-lri",
-                "reference": "cfd8b65e710847738b7f85c306fe88329adbdd50"
+                "reference": "8cb7f3faf196c4cc2d87342859fb43c98d446170"
             },
             "require": {
                 "illuminate/console": "^12.0|^13.0",

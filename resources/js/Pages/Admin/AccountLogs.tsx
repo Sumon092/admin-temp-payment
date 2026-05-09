@@ -16,23 +16,21 @@ import { useMemo } from 'react';
 
 interface AccountLogsPageProps extends PageProps {
     logs: LaravelPaginator<AccountLogRow>;
+    stats?: { total: number; soft: number; permanent: number };
+    activityTrend?: { k: string; v: number }[];
 }
 
-const removalsByType = [
-    { name: 'Soft', value: 0 },
-    { name: 'Permanent', value: 0 },
-];
-
-const activityDemo = [
-    { k: 'D1', v: 1 },
+const activityFallback = [
+    { k: 'D1', v: 0 },
     { k: 'D2', v: 0 },
-    { k: 'D3', v: 2 },
-    { k: 'D4', v: 1 },
+    { k: 'D3', v: 0 },
+    { k: 'D4', v: 0 },
 ];
 
-export default function AccountLogs({ logs }: AccountLogsPageProps) {
-    const soft = logs.data.filter((r) => r.removal_type === 'soft').length;
-    const perm = logs.data.filter((r) => r.removal_type === 'permanent').length;
+export default function AccountLogs({ logs, stats, activityTrend }: AccountLogsPageProps) {
+    const soft = stats?.soft ?? logs.data.filter((r) => r.removal_type === 'soft').length;
+    const perm = stats?.permanent ?? logs.data.filter((r) => r.removal_type === 'permanent').length;
+    const sparkData = activityTrend && activityTrend.length > 0 ? activityTrend : activityFallback;
     const barData = useMemo(
         () => [
             { name: 'Soft', value: soft },
@@ -113,9 +111,9 @@ export default function AccountLogs({ logs }: AccountLogsPageProps) {
             <AdminMetricsRow
                 stats={[
                     {
-                        label: 'Events on page',
-                        value: String(logs.data.length),
-                        hint: 'Prior page · demo baseline',
+                        label: 'Total removals',
+                        value: String(stats?.total ?? logs.total),
+                        hint: 'All time',
                         icon: ClipboardList,
                         accent: 'primary',
                         trend: { direction: 'down', text: '2.18%' },
@@ -123,7 +121,7 @@ export default function AccountLogs({ logs }: AccountLogsPageProps) {
                     {
                         label: 'Soft removals',
                         value: String(soft),
-                        hint: 'Vs. permanent on page · demo',
+                        hint: 'All time',
                         icon: UserMinus,
                         accent: 'warning',
                         trend: { direction: 'up', text: '0.64%' },
@@ -131,7 +129,7 @@ export default function AccountLogs({ logs }: AccountLogsPageProps) {
                     {
                         label: 'Permanent',
                         value: String(perm),
-                        hint: 'Last 30 days · demo',
+                        hint: 'All time',
                         icon: ShieldAlert,
                         accent: 'danger',
                         trend: { direction: 'down', text: '4.76%' },
@@ -143,14 +141,14 @@ export default function AccountLogs({ logs }: AccountLogsPageProps) {
                         label: 'Activity volume',
                         icon: Activity,
                         accent: 'info',
-                        children: <AdminSparkArea data={activityDemo} />,
+                        children: <AdminSparkArea data={sparkData} />,
                     },
                     {
                         id: 'by-type',
                         label: 'By removal type',
                         icon: BarChart3,
                         accent: 'success',
-                        children: <AdminMiniBarChart data={barData.length ? barData : removalsByType} />,
+                        children: <AdminMiniBarChart data={barData} />,
                     },
                 ]}
             />

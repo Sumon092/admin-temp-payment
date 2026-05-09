@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\AdminBrandingUpdateRequest;
+use App\Models\AccountDeletionLog;
 use App\Models\AppBranding;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -18,16 +20,47 @@ class AdminSectionController extends Controller
 {
     public function accountLogs(Request $request): Response
     {
-        $logs = AdminDemoRepository::paginate(
-            AdminDemoRepository::accountLogs(),
-            $request,
-            'admin.account-logs.index',
-            10,
-            [10, 12, 25, 50]
+        $perPage = (int) $request->query('per_page', 10);
+        if (! in_array($perPage, [10, 12, 25, 50], true)) {
+            $perPage = 10;
+        }
+
+        $paginator = AccountDeletionLog::query()
+            ->orderByDesc('created_at')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        $paginator->setCollection(
+            $paginator->getCollection()->map(fn (AccountDeletionLog $log): array => [
+                'created_at'      => $log->created_at?->toIso8601String() ?? '',
+                'name'            => (string) $log->name,
+                'email'           => (string) $log->email,
+                'removal_type'    => (string) $log->removal_type,
+                'admin_name'      => (string) ($log->admin_name ?? '—'),
+                'subject_user_id' => $log->subject_user_id,
+            ]),
         );
 
+        $stats = [
+            'total'     => AccountDeletionLog::count(),
+            'soft'      => AccountDeletionLog::where('removal_type', 'soft')->count(),
+            'permanent' => AccountDeletionLog::where('removal_type', 'permanent')->count(),
+        ];
+
+        // 7-day activity trend
+        $activityTrend = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $day              = Carbon::now()->subDays($i);
+            $activityTrend[]  = [
+                'k' => $day->format('D'),
+                'v' => AccountDeletionLog::whereDate('created_at', $day->toDateString())->count(),
+            ];
+        }
+
         return Inertia::render('Admin/AccountLogs', [
-            'logs' => $logs,
+            'logs'          => $paginator,
+            'stats'         => $stats,
+            'activityTrend' => $activityTrend,
         ]);
     }
 

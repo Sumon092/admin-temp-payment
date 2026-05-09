@@ -38,6 +38,7 @@ interface CouponRow {
 
 interface AdminCouponsPageProps extends PageProps {
     coupons: LaravelPaginator<CouponRow>;
+    stats?: { total: number; active: number; expired: number; totalRedemptions: number };
 }
 
 function formatValue(row: CouponRow) {
@@ -69,7 +70,7 @@ const redemptionTrend = [
     { k: 'M4', v: 7 },
 ];
 
-export default function CouponsIndex({ coupons }: AdminCouponsPageProps) {
+export default function CouponsIndex({ coupons, stats }: AdminCouponsPageProps) {
     const { flash } = usePage<AdminCouponsPageProps>().props;
     const [deleteId, setDeleteId] = useState<number | null>(null);
 
@@ -79,12 +80,13 @@ export default function CouponsIndex({ coupons }: AdminCouponsPageProps) {
     }, [deleteId, coupons.data]);
 
     const activeVsInactive = useMemo(() => {
-        const active = coupons.data.filter((c) => c.is_active).length;
+        const active = stats?.active ?? coupons.data.filter((c) => c.is_active).length;
+        const expired = stats?.expired ?? Math.max(0, coupons.data.length - active);
         return [
             { name: 'Active', value: active },
-            { name: 'Inactive', value: Math.max(0, coupons.data.length - active) },
+            { name: 'Inactive', value: expired },
         ];
-    }, [coupons.data]);
+    }, [stats, coupons.data]);
 
     const columns: TableColumn<CouponRow>[] = useMemo(
         () => [
@@ -169,8 +171,10 @@ export default function CouponsIndex({ coupons }: AdminCouponsPageProps) {
                             type="button"
                             variant="destructive"
                             onClick={() => {
+                                if (deleteId == null) return;
+                                const id = deleteId;
                                 setDeleteId(null);
-                                alert('Demo: delete is not wired.');
+                                router.delete(route('admin.coupons.destroy', id), { preserveScroll: true });
                             }}
                         >
                             Delete
@@ -193,25 +197,25 @@ export default function CouponsIndex({ coupons }: AdminCouponsPageProps) {
             <AdminMetricsRow
                 stats={[
                     {
-                        label: 'Coupons on page',
-                        value: String(coupons.data.length),
-                        hint: 'Last snapshot · demo',
+                        label: 'Total coupons',
+                        value: String(stats?.total ?? coupons.data.length),
+                        hint: 'All time',
                         icon: TicketPercent,
                         accent: 'primary',
                         trend: { direction: 'up', text: '2.84%' },
                     },
                     {
                         label: 'Total redemptions',
-                        value: String(coupons.data.reduce((s, c) => s + c.times_redeemed, 0)),
-                        hint: 'Prior window · demo',
+                        value: String(stats?.totalRedemptions ?? coupons.data.reduce((s, c) => s + c.times_redeemed, 0)),
+                        hint: 'All time',
                         icon: TrendingUp,
                         accent: 'info',
                         trend: { direction: 'up', text: '1.98%' },
                     },
                     {
-                        label: 'Percent-type',
-                        value: String(coupons.data.filter((c) => c.coupon_type === 'percent').length),
-                        hint: 'Fixed-type share · demo',
+                        label: 'Active coupons',
+                        value: String(stats?.active ?? coupons.data.filter((c) => c.is_active).length),
+                        hint: 'Currently active',
                         icon: Percent,
                         accent: 'success',
                         trend: { direction: 'down', text: '0.42%' },

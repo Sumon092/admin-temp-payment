@@ -73,6 +73,8 @@ export default function AdminUserShow({
     user,
     subscriptionCount,
     creditPackages,
+    creditSummary,
+    creditTransactions,
 }: AdminUserDetailPageProps) {
     const { auth, flash, errors, creditBased = false } = usePage<AdminUserDetailPageProps>().props;
     const currentUserId = auth.user?.id ?? 0;
@@ -98,11 +100,11 @@ export default function AdminUserShow({
 
     const detailStats: AdminStatItem[] = useMemo(() => {
         const items: AdminStatItem[] = [
-            ...(creditBased
+            ...(creditBased && creditSummary
                 ? [
                       {
                           label: 'Credits remaining',
-                          value: nf.format(user.remaining_credits),
+                          value: nf.format(creditSummary.remaining_credits),
                           icon: Coins,
                           accent: 'primary' as const,
                       },
@@ -129,7 +131,7 @@ export default function AdminUserShow({
         ];
 
         return items;
-    }, [creditBased, user.remaining_credits, user.created_at, user.last_login_at, subscriptionCount]);
+    }, [creditBased, creditSummary, user.created_at, user.last_login_at, subscriptionCount]);
 
     return (
         <AdminPageShell
@@ -243,11 +245,15 @@ export default function AdminUserShow({
                                 {creditBased ? (
                                     <ProfileDetailField label="Credits">
                                         <p className="tabular-nums leading-snug">
-                                            {nf.format(user.credits_used)} used ·{' '}
-                                            {nf.format(user.remaining_credits)} left
+                                            {creditSummary ? (
+                                                <>
+                                                    {nf.format(creditSummary.credits_used)} used ·{' '}
+                                                    {nf.format(creditSummary.remaining_credits)} left
+                                                </>
+                                            ) : '—'}
                                         </p>
                                         <p className="mt-1 text-(length:--dashboard-font-small) font-normal text-(--dashboard-muted)">
-                                            Plan allowance {nf.format(user.plan_credits)}
+                                            Plan allowance {creditSummary ? nf.format(creditSummary.plan_credits) : '—'}
                                         </p>
                                     </ProfileDetailField>
                                 ) : null}
@@ -399,6 +405,40 @@ export default function AdminUserShow({
                         </div>
                     </AdminPageSection>
                     ) : null}
+
+                    {creditBased && creditTransactions.length > 0 ? (
+                        <AdminPageSection
+                            delay={0.12}
+                            title="Credit history"
+                            description="Recent credit additions and deductions for this account."
+                            icon={Coins}
+                        >
+                            <ul className="divide-y divide-(--dashboard-border)">
+                                {creditTransactions.map((tx) => (
+                                    <li key={tx.id} className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0">
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-(length:--dashboard-font-small) font-medium text-(--dashboard-text)">
+                                                {tx.description || tx.entryType}
+                                            </p>
+                                            <p className="mt-0.5 text-(length:--dashboard-font-small) text-(--dashboard-muted)">
+                                                {tx.createdAt}
+                                            </p>
+                                        </div>
+                                        <span
+                                            className={cn(
+                                                'shrink-0 font-mono text-(length:--dashboard-font-small) font-semibold tabular-nums',
+                                                tx.type === 'credit'
+                                                    ? 'text-(--dashboard-success)'
+                                                    : 'text-(--dashboard-danger)',
+                                            )}
+                                        >
+                                            {tx.type === 'credit' ? '+' : '−'}{nf.format(tx.creditAmount)}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </AdminPageSection>
+                    ) : null}
                 </motion.section>
 
                 <aside className="space-y-(--dashboard-gap-section) lg:col-span-4">
@@ -433,13 +473,41 @@ export default function AdminUserShow({
                         <AdminPageSection
                             delay={0.11}
                             title="Credit packages"
-                            description="Allowances and bundles from your billing provider."
+                            description="Allowances and balances from active subscriptions."
                             icon={Package}
                         >
                             {hasPackages ? (
-                                <p className="text-(length:--dashboard-font-small) text-(--dashboard-muted)">
-                                    Package list renders here when data is available.
-                                </p>
+                                <ul className="space-y-3">
+                                    {creditPackages.map((pkg) => {
+                                        const pct = pkg.planCredits > 0
+                                            ? Math.round((pkg.credits / pkg.planCredits) * 100)
+                                            : 0;
+                                        return (
+                                            <li
+                                                key={pkg.id}
+                                                className="rounded-(--dashboard-radius-sm) border border-(--dashboard-border) bg-(--dashboard-bg) p-3.5"
+                                            >
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="truncate text-(length:--dashboard-font-small) font-semibold text-(--dashboard-text)">
+                                                        {pkg.planName}
+                                                    </span>
+                                                    <span className="shrink-0 font-mono text-(length:--dashboard-font-small) text-(--dashboard-muted)">
+                                                        {nf.format(pkg.credits)} / {nf.format(pkg.planCredits)}
+                                                    </span>
+                                                </div>
+                                                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-(--dashboard-border)">
+                                                    <div
+                                                        className="h-full rounded-full bg-(--dashboard-primary)"
+                                                        style={{ width: `${pct}%` }}
+                                                    />
+                                                </div>
+                                                <p className="mt-1.5 text-(length:--dashboard-font-small) text-(--dashboard-muted)">
+                                                    {pkg.planType} · expires {pkg.expiresAt}
+                                                </p>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
                             ) : (
                                 <EmptyState
                                     icon={Package}

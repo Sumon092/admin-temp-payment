@@ -77,6 +77,13 @@ export default function PackageForm({
         }
     };
 
+    const stripeWebhookError = (() => {
+        const bag = form.errors as Record<string, string | undefined>;
+        const v = bag.stripe_webhook;
+
+        return typeof v === 'string' && v.length > 0 ? v : null;
+    })();
+
     const addItem = () => {
         form.setData('items', [...form.data.items, { id: null, name: '' }]);
     };
@@ -135,6 +142,14 @@ export default function PackageForm({
             <div className="space-y-(--dashboard-gap-section)">
             <AdminPageSection>
             <form onSubmit={submit} className="space-y-6">
+                {stripeWebhookError ? (
+                    <div
+                        role="alert"
+                        className="rounded-(--dashboard-radius-card) border border-(--dashboard-danger)/40 bg-(--dashboard-danger)/8 px-4 py-3 text-(length:--dashboard-font-small) text-(--dashboard-danger)"
+                    >
+                        {stripeWebhookError}
+                    </div>
+                ) : null}
                 <div className="grid gap-4 lg:grid-cols-2">
                     <div className="lg:col-span-2">
                         <Label htmlFor="pkg-name">Package name</Label>

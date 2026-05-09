@@ -2,7 +2,7 @@ import { AdminPageShell, adminBreadcrumbs } from '@/components/admin/AdminPageSh
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { PageProps } from '@/types';
 import { cn } from '@/lib/utils';
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { motion } from 'framer-motion';
 import {
     Calendar,
@@ -316,38 +316,34 @@ export default function PricingPlans({
     const [currentSubscriptions, setCurrentSubscriptions] = useState<CurrentSubscription[]>(initialSubs);
     const [processingPriceId, setProcessingPriceId] = useState<string | null>(null);
     const [processingResumeId, setProcessingResumeId] = useState<number | null>(null);
-    const [demoMessage, setDemoMessage] = useState<string | null>(null);
 
     useEffect(() => {
         setCurrentSubscriptions(initialSubs);
     }, [initialSubs]);
 
-    const showDemo = useCallback((msg: string) => {
-        setDemoMessage(msg);
-        window.setTimeout(() => setDemoMessage(null), 3200);
+    const subscribe = useCallback((priceId: string, planType: PlanType) => {
+        setProcessingPriceId(priceId);
+        router.post(
+            route('checkout.create'),
+            { price_id: priceId, plan_type: planType },
+            {
+                onError: () => setProcessingPriceId(null),
+                onFinish: () => setProcessingPriceId(null),
+            },
+        );
     }, []);
-
-    const subscribe = useCallback(
-        (priceId: string) => {
-            setProcessingPriceId(priceId);
-            window.setTimeout(() => {
-                setProcessingPriceId(null);
-                showDemo('Demo: Stripe Checkout would open here with the selected price.');
-            }, 500);
-        },
-        [showDemo],
-    );
 
     const resumeSubscription = useCallback((subscriptionId: number) => {
         setProcessingResumeId(subscriptionId);
-        window.setTimeout(() => {
-            setCurrentSubscriptions((prev) =>
-                prev.map((s) => (s.id === subscriptionId ? { ...s, cancel_at_period_end: false } : s)),
-            );
-            setProcessingResumeId(null);
-            showDemo('Demo: subscription resume acknowledged.');
-        }, 450);
-    }, [showDemo]);
+        router.post(
+            route('checkout.create'),
+            {},
+            {
+                onError: () => setProcessingResumeId(null),
+                onFinish: () => setProcessingResumeId(null),
+            },
+        );
+    }, []);
 
     const planList = useMemo(() => plans[activeTab] ?? [], [plans, activeTab]);
 
@@ -357,20 +353,8 @@ export default function PricingPlans({
             breadcrumbs={[...adminBreadcrumbs('Pricing plans', auth.user)]}
             containerClassName="w-full max-w-none min-w-0"
         >
-           
 
-            {demoMessage ? (
-                <motion.div
-                    role="status"
-                    initial={{ opacity: 0, y: -4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="rounded-(--dashboard-radius-card) border border-(--dashboard-border) bg-(--dashboard-muted-bg)/60 px-3.5 py-2.5 text-(length:--dashboard-font-p) text-(--dashboard-text)"
-                >
-                    {demoMessage}
-                </motion.div>
-            ) : null}
 
-            
 
             <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as PlanType)} className="w-full min-w-0 items-center">
                 <div className="flex w-full justify-center">
@@ -461,7 +445,7 @@ export default function PricingPlans({
                                                         cardIndex={index}
                                                         busy={cardBusy}
                                                         cta={cta}
-                                                        onSubscribe={() => subscribe(plan.stripe_price_id)}
+                                                        onSubscribe={() => subscribe(plan.stripe_price_id, plan.plan_type)}
                                                         onResumeSubscription={resumeSubscription}
                                                         monthlyListPriceCents={monthlyForProduct?.amount ?? null}
                                                         creditBased={creditBased}

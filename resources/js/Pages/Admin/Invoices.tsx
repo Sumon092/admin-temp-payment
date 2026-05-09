@@ -17,6 +17,7 @@ interface InvoicesPageProps extends PageProps {
         paid: number;
         totalPaid: string;
     };
+    revenueChart?: { k: string; v: number }[];
 }
 
 function InvStatusPill({ status, variant }: { status: string; variant: TransactionStatusVariant }) {
@@ -48,8 +49,9 @@ const cashDemo = [
     { k: 'Q4', v: 22 },
 ];
 
-export default function Invoices({ invoices, stats }: InvoicesPageProps) {
+export default function Invoices({ invoices, stats, revenueChart }: InvoicesPageProps) {
     const { creditBased = false } = usePage<InvoicesPageProps>().props;
+    const chartData = revenueChart ?? cashDemo;
 
     const paidMix = useMemo(() => {
         const paid = invoices.data.filter((r) => r.statusVariant === 'success').length;
@@ -250,7 +252,7 @@ export default function Invoices({ invoices, stats }: InvoicesPageProps) {
                         label: 'Cash trend',
                         icon: Activity,
                         accent: 'warning',
-                        children: <AdminSparkArea data={cashDemo} />,
+                        children: <AdminSparkArea data={chartData} />,
                     },
                     {
                         id: 'paid',

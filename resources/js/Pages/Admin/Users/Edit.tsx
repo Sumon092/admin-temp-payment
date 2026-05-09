@@ -32,7 +32,7 @@ const nf = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
 const inputClass =
     'mt-1 h-9 min-h-9 w-full rounded-(--dashboard-radius-sm) border border-(--dashboard-border) bg-(--dashboard-surface) px-3 text-(length:--dashboard-font-small) text-(--dashboard-text) outline-none focus-visible:border-(--dashboard-primary) focus-visible:ring-2 focus-visible:ring-(--dashboard-primary)/25';
 
-export default function AdminUserEdit({ user, subscriptionCount }: AdminUserDetailPageProps) {
+export default function AdminUserEdit({ user, subscriptionCount, creditSummary }: AdminUserDetailPageProps) {
     const { auth, creditBased = false } = usePage<AdminUserDetailPageProps>().props;
     const currentUserId = auth.user?.id ?? 0;
     const isSelf = user.id === currentUserId;
@@ -43,9 +43,6 @@ export default function AdminUserEdit({ user, subscriptionCount }: AdminUserDeta
         handle: user.username ?? '',
         role: user.role,
         is_active: user.is_active,
-        plan_credits: user.plan_credits,
-        credits: user.remaining_credits,
-        credits_used: user.credits_used,
         password: '',
         password_confirmation: '',
     });
@@ -54,11 +51,6 @@ export default function AdminUserEdit({ user, subscriptionCount }: AdminUserDeta
         e.preventDefault();
         form.transform((data) => {
             let out: Record<string, unknown> = { ...data };
-            if (!creditBased) {
-                delete out.plan_credits;
-                delete out.credits;
-                delete out.credits_used;
-            }
             if (!String((out.password as string) ?? '').trim()) {
                 const { password: _pw, password_confirmation: _pc, ...rest } = out;
                 out = rest;
@@ -75,11 +67,11 @@ export default function AdminUserEdit({ user, subscriptionCount }: AdminUserDeta
 
     const detailStats: AdminStatItem[] = useMemo(() => {
         const items: AdminStatItem[] = [
-            ...(creditBased
+            ...(creditBased && creditSummary
                 ? [
                       {
                           label: 'Credits remaining',
-                          value: nf.format(user.remaining_credits),
+                          value: nf.format(creditSummary.remaining_credits),
                           icon: Coins,
                           accent: 'primary' as const,
                       },
@@ -105,7 +97,7 @@ export default function AdminUserEdit({ user, subscriptionCount }: AdminUserDeta
             },
         ];
         return items;
-    }, [creditBased, user.remaining_credits, user.created_at, user.last_login_at, subscriptionCount]);
+    }, [creditBased, creditSummary, user.created_at, user.last_login_at, subscriptionCount]);
 
     return (
         <AdminPageShell
@@ -273,53 +265,16 @@ export default function AdminUserEdit({ user, subscriptionCount }: AdminUserDeta
                                 </div>
 
                                 {creditBased ? (
-                                    <>
-                                        <SectionHeader
-                                            title="Credits & plan"
-                                            description="The summary row updates after a successful save."
-                                        />
-                                        <div className="grid gap-4 sm:grid-cols-2">
-                                            <div>
-                                                <Label htmlFor="plan_credits">Plan credits</Label>
-                                                <Input
-                                                    id="plan_credits"
-                                                    type="number"
-                                                    min={0}
-                                                    value={form.data.plan_credits}
-                                                    onChange={(e) =>
-                                                        form.setData('plan_credits', Number(e.target.value))
-                                                    }
-                                                    className={cn(inputClass, 'font-mono')}
-                                                />
-                                            </div>
-                                            <div>
-                                                <Label htmlFor="credits">Remaining credits</Label>
-                                                <Input
-                                                    id="credits"
-                                                    type="number"
-                                                    min={0}
-                                                    value={form.data.credits}
-                                                    onChange={(e) =>
-                                                        form.setData('credits', Number(e.target.value))
-                                                    }
-                                                    className={cn(inputClass, 'font-mono')}
-                                                />
-                                            </div>
-                                            <div className="sm:col-span-2">
-                                                <Label htmlFor="credits_used">Credits used</Label>
-                                                <Input
-                                                    id="credits_used"
-                                                    type="number"
-                                                    min={0}
-                                                    value={form.data.credits_used}
-                                                    onChange={(e) =>
-                                                        form.setData('credits_used', Number(e.target.value))
-                                                    }
-                                                    className={cn(inputClass, 'font-mono')}
-                                                />
-                                            </div>
-                                        </div>
-                                    </>
+                                    <div className="rounded-(--dashboard-radius-sm) border border-(--dashboard-border) bg-(--dashboard-bg) px-4 py-3 text-(length:--dashboard-font-small) text-(--dashboard-muted)">
+                                        Credit balances are managed from the{' '}
+                                        <Link
+                                            href={route('admin.users.show', user.id)}
+                                            className="font-medium text-(--dashboard-primary) underline-offset-2 hover:underline"
+                                        >
+                                            user profile page
+                                        </Link>
+                                        {' '}via the Credit adjustments panel.
+                                    </div>
                                 ) : null}
 
                                 <SectionHeader

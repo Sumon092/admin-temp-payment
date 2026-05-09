@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { ReusableTable, type TableColumn } from '@/components/ui/ReusableTable';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import type { LaravelPaginator, PageProps } from '@/types';
+import { cn } from '@/lib/utils';
 import { Link, router, usePage } from '@inertiajs/react';
 import { CreditCard, Layers, Package2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -41,6 +42,10 @@ interface ProductRow {
 
 interface AdminPackagesPageProps extends PageProps {
     products: LaravelPaginator<ProductRow>;
+    /** False until webhook secret is set and at least one signed event was verified. */
+    canCreatePackages?: boolean;
+    /** Human-readable reason when {@link canCreatePackages} is false (also use as tooltip). */
+    packagesCreateBlockReason?: string | null;
 }
 
 const nf = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
@@ -66,7 +71,11 @@ function formatPaymentTypeLabel(raw: string) {
         .join(' ');
 }
 
-export default function PackagesIndex({ products }: AdminPackagesPageProps) {
+export default function PackagesIndex({
+    products,
+    canCreatePackages = false,
+    packagesCreateBlockReason,
+}: AdminPackagesPageProps) {
     const { creditBased = false } = usePage<AdminPackagesPageProps>().props;
     const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
     const [detail, setDetail] = useState<ProductRow | null>(null);
@@ -303,15 +312,35 @@ export default function PackagesIndex({ products }: AdminPackagesPageProps) {
                 insightItems={[]}
             />
             <div className="flex flex-col gap-4">
+                {!canCreatePackages && packagesCreateBlockReason ? (
+                    <p
+                        role="status"
+                        className="rounded-(--dashboard-radius-card) border border-(--dashboard-border) bg-(--dashboard-surface) px-4 py-3 text-(length:--dashboard-font-small) text-(--dashboard-muted)"
+                    >
+                        {packagesCreateBlockReason}
+                    </p>
+                ) : null}
                 <ReusableTable
                     variant="finance"
                     columns={columns}
                     data={products.data}
                     searchPlaceholder="Search packages…"
                     toolbarEnd={
-                        <Link href={route('admin.packages.create')} className={adminToolbarButtonClass('primary')}>
-                            Create package
-                        </Link>
+                        canCreatePackages ? (
+                            <Link href={route('admin.packages.create')} className={adminToolbarButtonClass('primary')}>
+                                Create package
+                            </Link>
+                        ) : (
+                            <span
+                                className={cn(
+                                    adminToolbarButtonClass('muted'),
+                                    'cursor-not-allowed opacity-70',
+                                )}
+                                title={packagesCreateBlockReason ?? undefined}
+                            >
+                                Create package (blocked)
+                            </span>
+                        )
                     }
                     getRowActions={(row) => [
                         { label: 'View', onSelect: () => setDetail(row) },

@@ -105,10 +105,6 @@
             "options": {
                 "symlink": true
             }
-        },
-        "0": {
-            "type": "vcs",
-            "url": "https://github.com/Sumon092/strip-LRI.git"
         }
     }
 }
